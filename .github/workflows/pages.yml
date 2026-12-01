@@ -52,6 +52,7 @@ jobs:
           print(f'Indexed {len(rows)} verses, {len(index)} bigrams')
           PY
       - name: Import public-domain CUV section headings
+        continue-on-error: true
         run: |
           curl --fail --location --retry 3 --max-time 120 https://ebible.org/Scriptures/cmn-cu89s_usfm.zip -o /tmp/cuv-headings.zip
           python3 - <<'PY'
