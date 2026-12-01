@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -51,7 +51,8 @@ jobs:
           (root / 'search-index.json').write_text(json.dumps({'version':1,'rows':rows,'grams':index},ensure_ascii=False,separators=(',',':')),encoding='utf-8')
           print(f'Indexed {len(rows)} verses, {len(index)} bigrams')
           PY
-      - name: Import public-domain CUV section headings
+      - name: Initialize static CUV section headings (first import only)
+        if: ${{ hashFiles('dist/Bible/section-headings.json') == '' }}
         continue-on-error: true
         run: |
           curl --fail --location --retry 3 --max-time 120 https://ebible.org/Scriptures/cmn-cu89s_usfm.zip -o /tmp/cuv-headings.zip
@@ -71,7 +72,7 @@ jobs:
                   chapters = {}
                   pending = []
                   chapter = 0
-                  for m in re.finditer(r'(?m)^\\(c|v|s[1-4]?|ms[1-3]?)\s+([^\r\n]*)',raw):
+                  for m in re.finditer(r'\\(c|v|s[1-4]?|ms[1-3]?)[ \t]+([^\\\r\n]*)',raw):
                       tag, value = m.groups()
                       if tag == 'c':
                           chapter = int(value.split()[0])
@@ -95,6 +96,11 @@ jobs:
           (root/'section-headings.json').write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
           print(f'Imported {total} section headings across 66 books; source eBible.org cmn-cu89s (public domain)')
           PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dist/Bible/section-headings.json
+          git commit -m 'Store validated static CUV section headings'
+          git push origin HEAD:main
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
